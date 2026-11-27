@@ -39,6 +39,7 @@ python -m http.server 8099
 - Broadcast-style full scorecard after every over and at the end of the innings
 - Day/night games, stadium advertising and a live big screen
 - Best scores and tournament progress saved in `localStorage`
+- Phones play in landscape: portrait shows a rotate prompt (with fullscreen/orientation lock on Android); desktop is unchanged
 
 ## Project layout
 

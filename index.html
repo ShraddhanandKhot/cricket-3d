@@ -186,6 +186,22 @@ body.intro #hudL,body.intro #hudR,body.intro #controls,body.intro #pausehint,bod
   .sc-tbl td{padding:3px}
   .sc-foot{padding:8px 10px}
 }
+
+/* ---------- Mobile: landscape only (desktop unaffected) ---------- */
+#rotate{display:none;position:fixed;inset:0;z-index:40;align-items:center;justify-content:center;padding:26px;text-align:center;touch-action:none;background:radial-gradient(circle at 50% 30%,#102a52,#02050c 68%)}
+.rot-card{width:min(360px,100%);font-family:"Arial Black","Segoe UI",Arial,sans-serif;color:var(--txt);text-transform:uppercase}
+.rot-phone{position:relative;width:58px;height:104px;margin:0 auto 22px;border:3px solid #fff;border-radius:12px;box-shadow:0 0 0 2px #000,0 10px 30px rgba(0,0,0,.5);animation:rotphone 2.8s ease-in-out infinite}
+.rot-phone::before{content:"";position:absolute;left:50%;top:7px;width:16px;height:3px;border-radius:2px;background:rgba(255,255,255,.6);transform:translateX(-50%)}
+.rot-phone::after{content:"";position:absolute;left:50%;bottom:8px;width:20px;height:20px;border:2px solid var(--gold);border-radius:50%;transform:translateX(-50%)}
+@keyframes rotphone{0%,28%{transform:rotate(0)}52%,78%{transform:rotate(90deg)}100%{transform:rotate(0)}}
+.rot-title{font-size:clamp(20px,6vw,30px);letter-spacing:2px}
+.rot-sub{margin-top:6px;font-size:11px;letter-spacing:2px;color:var(--mute)}
+#rot-go{margin-top:20px;padding:13px 22px;border:0;border-radius:4px;background:linear-gradient(180deg,#ffd45a,#f0a500);color:#1a1200;font:inherit;font-size:13px;font-weight:900;letter-spacing:2px;cursor:pointer;box-shadow:0 4px 0 #a86f00}
+#rot-go:active{transform:translateY(2px)}
+.rot-hint{margin-top:12px;font-size:9px;letter-spacing:1px;color:#7f93b1;text-transform:none;line-height:1.5}
+@media (orientation: portrait) and (pointer: coarse){
+  #rotate{display:flex}
+}
 </style>
 </head>
 <body>
@@ -324,6 +340,16 @@ body.intro #hudL,body.intro #hudR,body.intro #controls,body.intro #pausehint,bod
   </div>
 </div>
 
+<div id="rotate">
+  <div class="rot-card">
+    <div class="rot-phone" aria-hidden="true"></div>
+    <div class="rot-title">Rotate Your Phone</div>
+    <div class="rot-sub">Cricket is played in landscape</div>
+    <button type="button" id="rot-go">Play in landscape</button>
+    <div class="rot-hint">If it doesn't rotate automatically, turn your phone sideways.</div>
+  </div>
+</div>
+
 <div id="modes" class="gm-overlay gm-hidden"></div>
 
 <script src="js/cricket-modes-data.js"></script>
@@ -436,7 +462,7 @@ const S = {
   overs: 1, maxBalls: 6, target: 20, diff: "normal", night: false, handed: "R",
   runs: 0, wkts: 0, balls: 0, fours: 0, sixes: 0, dots: 0,
   aim: 0, loftMode: false, chips: [],
-  missed: false, shotQ: "", shotSpeed: 0, lastErr: 0, paused: false, muted: false, timeScale: 1, debugCam: false,
+  missed: false, shotQ: "", shotSpeed: 0, lastErr: 0, paused: false, muted: false, timeScale: 1, debugCam: false, rotateBlocked: false,
   bats: [{ name: SQUAD[0].name, runs: 0 }, { name: SQUAD[1].name, runs: 0 }], striker: 0,
   batOrder: SQUAD.map((p) => p.name), batIndex: 2,
   card: [], fow: [], bowlCard: [], bowlerRow: null, bowlerQueue: [], bowlerIdx: 0,
@@ -4186,6 +4212,7 @@ function toggleMute() {
 
 // ---------- Main update ----------
 function update(dt) {
+  if (S.rotateBlocked) return;   // phone is portrait: wait for landscape
   if (S.mode === "intro") {
     S.introT = (S.introT || 0) + dt;
     const p = clamp(S.introT / INTRO_DUR, 0, 1);
@@ -4309,6 +4336,30 @@ $("btn-exit").addEventListener("click", showMenu);
 $("btn-sound").addEventListener("click", () => { audioInit(); toggleMute(); });
 if (el.ivSkip) el.ivSkip.addEventListener("click", () => { audioInit(); finishIntro(); });
 if (el.scContinue) el.scContinue.addEventListener("click", () => { audioInit(); continueFromCard(); });
+
+// ---------- Mobile: play in landscape ----------
+// Only touch phones/tablets in portrait are affected. Desktops (fine pointer)
+// and anything already in landscape never see the overlay or the game freeze.
+const PORTRAIT_TOUCH = window.matchMedia("(orientation: portrait) and (pointer: coarse)");
+function syncRotateBlock() {
+  S.rotateBlocked = PORTRAIT_TOUCH.matches;
+  document.body.classList.toggle("rotate-blocked", S.rotateBlocked);
+}
+if (PORTRAIT_TOUCH.addEventListener) PORTRAIT_TOUCH.addEventListener("change", syncRotateBlock);
+else if (PORTRAIT_TOUCH.addListener) PORTRAIT_TOUCH.addListener(syncRotateBlock);
+syncRotateBlock();
+async function requestLandscape() {
+  if (!window.matchMedia("(pointer: coarse)").matches) return;
+  try {
+    const root = document.documentElement;
+    if (!document.fullscreenElement && root.requestFullscreen) await root.requestFullscreen({ navigationUI: "hide" });
+  } catch (e) { /* fullscreen unsupported (e.g. iOS) */ }
+  try {
+    if (screen.orientation && screen.orientation.lock) await screen.orientation.lock("landscape");
+  } catch (e) { /* orientation lock unsupported: the user turns the phone */ }
+}
+const rotGo = $("rot-go");
+if (rotGo) rotGo.addEventListener("click", (ev) => { ev.preventDefault(); audioInit(); requestLandscape(); });
 
 // ---------- Game-mode host bridge (menus/teams/tournaments) ----------
 function toColor(c) {
