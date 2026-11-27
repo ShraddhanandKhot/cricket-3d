@@ -6,11 +6,9 @@ intro, and broadcast-style full scorecards.
 
 ## Play
 
-Once deployed to GitHub Pages:
+**Live:** https://shraddhanandkhot.github.io/cricket-3d/
 
-```
-https://<your-username>.github.io/<repo-name>/
-```
+To deploy your own copy, follow the GitHub Pages steps below.
 
 To run locally, serve this folder (opening `index.html` directly from disk also
 works, but the stadium ads fall back to the embedded copies):
