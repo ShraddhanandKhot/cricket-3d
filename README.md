@@ -13,7 +13,7 @@ https://<your-username>.github.io/<repo-name>/
 ```
 
 To run locally, serve this folder (opening `index.html` directly from disk also
-works, but the stadium ads fall back to embedded lower-quality copies):
+works, but the stadium ads fall back to the embedded copies):
 
 ```bash
 python -m http.server 8099
