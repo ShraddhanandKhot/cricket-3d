@@ -290,7 +290,7 @@
         '<div class="gm-set"><div class="k">Batter</div>' + seg("handed", [{ v: "R", l: "RIGHT" }, { v: "L", l: "LEFT" }]) + "</div>" +
       "</div>" +
       (single ? '<div class="gm-hint">Opponent: <b class="gm-gold">' + esc(ctx.oppTeam.name) + '</b> · <button type="button" class="gm-back" data-act="change-opponent" style="margin-left:6px">CHANGE</button></div>' : "") +
-      '<div class="gm-actions"><div class="left"><button type="button" class="gm-ghost" data-act="back">BACK</button><button type="button" class="gm-ghost" data-act="' + (single ? "teams" : "hub") + '">' + (single ? "TEAM" : "TOURNAMENT") + '</button></div><div class="right"><button type="button" class="gm-primary" data-act="start-match">START MATCH &#8594;</button></div></div>';
+      '<div class="gm-actions"><div class="left"><button type="button" class="gm-ghost" data-act="back">BACK</button><button type="button" class="gm-ghost" data-act="' + (single ? "teams" : "hub") + '">' + (single ? "TEAM" : "TOURNAMENT") + '</button></div><div class="right"><div class="gm-keyhint">Press <b>Enter</b> / <b>Space</b> to play match</div></div></div>';
     return shell(single ? "players" : "hub", body + middle);
   }
 
@@ -377,7 +377,7 @@ function conclusion(state) {
     } else {
       html += '<div class="gm-hub-grid"><div>' + groupTable(state, "A") + groupTable(state, "B") + "</div><div>" + viewBracket(state) +
         '<div class="gm-next"><div class="nx">NEXT MATCH<br><b>' + (next ? esc(next.label) + " vs " + esc(team(next.opponentId).name) : "Waiting for the bracket") + "</b></div>" +
-        (next ? '<button type="button" class="gm-primary" data-act="play-next">PLAY MATCH &#8594;</button>' : "") + "</div></div></div>";
+        (next ? '<div class="gm-keyhint">Press <b>Enter</b> / <b>Space</b> to play match</div>' : "") + "</div></div></div>";
     }
     if (!done) html += '<div class="gm-actions"><div class="left"><button type="button" class="gm-ghost" data-act="main-menu">MAIN MENU</button></div></div>';
     return shell("", html);
@@ -430,6 +430,64 @@ function conclusion(state) {
       T.save(ui.tournament); ui.saved = ui.tournament;
     }
     render();
+  }
+  function confirmLineup() {
+    if (ui.lineup.length !== 2) return;
+    if (ui.single) {
+      const c = comp(ui.compId);
+      if (!c) return;
+      ui.oppId = randomOpponent(c, ui.teamId);
+      ui.settings.overs = +ui.settings.overs || 2;
+      showScreen("preview");
+    } else {
+      const state = T.create(ui.compId, ui.teamId, ui.lineup, ui.settings);
+      if (!state) return;
+      ui.tournament = state; ui.saved = state;
+      showScreen("hub");
+    }
+  }
+  // Enter/Space on a screen without a focused button performs that screen's
+  // main action, so selections can be committed without clicking.
+  function primaryAction() {
+    if (ui.screen === "teams") {
+      if (!ui.teamId) return false;
+      showScreen("players");
+      return true;
+    }
+    if (ui.screen === "players") {
+      if (ui.lineup.length !== 2) return false;
+      confirmLineup();
+      return true;
+    }
+    if (ui.screen === "preview") {
+      startMatch();
+      return true;
+    }
+    if (ui.screen === "hub") {
+      if (!ui.tournament || !T.nextUserMatch(ui.tournament)) return false;
+      showScreen("preview");
+      return true;
+    }
+    if (ui.screen === "result") {
+      showScreen("preview");
+      return true;
+    }
+    return false;
+  }
+  function onKeyDown(e) {
+    if (e.repeat) return;
+    if (e.key !== "Enter" && e.key !== " " && e.key !== "Spacebar") return;
+    if (!root || root.classList.contains("gm-hidden")) return;
+    // A focused menu button keeps its normal Enter/Space behaviour.
+    const focused = document.activeElement && document.activeElement.closest
+      ? document.activeElement.closest("[data-act]")
+      : null;
+    if (focused && root.contains(focused)) {
+      e.preventDefault();
+      focused.click();
+      return;
+    }
+    if (primaryAction()) e.preventDefault();
   }
   function startMatch() {
     if (!host || !host.startModeMatch) return;
@@ -534,10 +592,13 @@ function conclusion(state) {
       ui.compId = b.dataset.comp; ui.teamId = null; ui.lineup = []; ui.oppId = null;
       showScreen("teams");
     } else if (act === "team") {
+      // One click selects the team and moves straight on to the squad, so no
+      // separate "confirm team" step is needed.
       ui.teamId = b.dataset.team;
       const t = team(ui.teamId);
-      if (t) ui.lineup = t.roster.slice(0, 2).map(function (p) { return p.id; });
-      render();
+      if (!t) return;
+      ui.lineup = t.roster.slice(0, 2).map(function (p) { return p.id; });
+      showScreen("players");
     } else if (act === "confirm-team") {
       if (!ui.teamId) return;
       showScreen("players");
@@ -548,18 +609,7 @@ function conclusion(state) {
       else { if (ui.lineup.length >= 2) ui.lineup.shift(); ui.lineup.push(id); }
       render();
     } else if (act === "confirm-lineup") {
-      if (ui.lineup.length !== 2) return;
-      if (ui.single) {
-        const c = comp(ui.compId);
-        ui.oppId = randomOpponent(c, ui.teamId);
-        ui.settings.overs = +ui.settings.overs || 2;
-        showScreen("preview");
-      } else {
-        const state = T.create(ui.compId, ui.teamId, ui.lineup, ui.settings);
-        if (!state) return;
-        ui.tournament = state; ui.saved = state;
-        showScreen("hub");
-      }
+      confirmLineup();
     } else if (act === "set") {
       setSetting(b.dataset.key, b.dataset.val);
     } else if (act === "start-match") {
@@ -604,6 +654,10 @@ function conclusion(state) {
       if (root && !root.dataset.bound) {
         root.dataset.bound = "1";
         root.addEventListener("click", onClick);
+      }
+      if (!window.__cricketMenuKeys) {
+        window.__cricketMenuKeys = true;
+        window.addEventListener("keydown", onKeyDown);
       }
       ui.saved = T.load();
     },

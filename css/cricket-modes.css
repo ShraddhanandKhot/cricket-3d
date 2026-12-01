@@ -204,6 +204,8 @@
 .gm-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
 .gm-actions .left { display: flex; gap: 8px; flex-wrap: wrap; }
 .gm-actions .right { display: flex; gap: 8px; }
+.gm-keyhint { align-self: center; text-align: right; color: #cfe0ff; font-size: 11px; font-weight: 800; letter-spacing: .9px; text-transform: uppercase; line-height: 1.5; }
+.gm-keyhint b { color: #ffd166; }
 
 /* tournament hub */
 .gm-result-banner { border: 1px solid rgba(255,255,255,.13); border-radius: 16px; padding: 15px 18px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; background: linear-gradient(100deg, rgba(14,34,62,.92), rgba(4,10,20,.94)); margin-bottom: 14px; }
@@ -236,6 +238,7 @@
 .gm-next .nx { font-size: 11px; color: #eaf3ff; line-height: 1.4; }
 .gm-next .nx b { color: #ffd166; }
 .gm-next .gm-primary { margin-left: auto; }
+.gm-next .gm-keyhint { margin-left: auto; }
 .gm-champion { text-align: center; padding: 26px 16px 18px; border-radius: 18px; border: 1px solid rgba(255,209,102,.32); background: radial-gradient(ellipse at 50% 0%, rgba(255,196,40,.14), transparent 60%), linear-gradient(160deg, rgba(20,38,64,.8), rgba(4,10,20,.95)); margin-bottom: 14px; }
 .gm-champion .cup { font-size: 48px; line-height: 1; margin-bottom: 8px; }
 .gm-champion .eyebrow { justify-content: center; }
@@ -295,6 +298,7 @@
   .gm-bar .actions { justify-content: flex-end; }
   .gm-actions { flex-direction: column; align-items: stretch; }
   .gm-actions .right { justify-content: stretch; }
+  .gm-keyhint { text-align: center; }
   .gm-actions .gm-primary { width: 100%; }
   .gm-bracket { grid-template-columns: 1fr; }
   .gm-preview-meta, .gm-setup { grid-template-columns: 1fr 1fr; }
